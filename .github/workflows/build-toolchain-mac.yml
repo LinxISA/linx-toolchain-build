@@ -14,33 +14,60 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: build-toolchain-mac-${{ github.ref }}
   cancel-in-progress: true
 
 env:
-  LLVM_REPO: https://github.com/LinxISA/llvm-project.git
-  LLVM_REF: dev-llvm15_56
-  LLVM_CACHE_FLAVOR: release-v1
+  LLVM_CACHE_FLAVOR: pinned-v2
 
 jobs:
+  snapshot:
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-latest
+    outputs:
+      sources: ${{ steps.lock.outputs.sources }}
+      build_sha: ${{ steps.lock.outputs.build_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Resolve and verify build inputs
+        id: lock
+        env:
+          BUILD_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ $GITHUB_REF == refs/tags/* ]]; then
+            sources=$(python3 scripts/release-inputs.py verify)
+          else
+            sources=$(SOURCE_MODE=resolve scripts/init-src.sh)
+          fi
+          printf 'sources<<EOF\n%s\nEOF\nbuild_sha=%s\n' "$sources" "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: snapshot
     name: Build (${{ matrix.arch }}-macos)
     runs-on: ${{ matrix.runner }}
     continue-on-error: true
+    outputs:
+      abi_contract: ${{ steps.abi.outputs.abi_contract }}
     strategy:
       fail-fast: false
       matrix:
         include:
           # Start with Apple Silicon only; add macos-13 (Intel) once green.
           - arch: arm64
-            runner: macos-14
+            runner: macos-15
 
     steps:
       - name: Checkout build repo
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.snapshot.outputs.build_sha }}
 
       - name: Install host build tools
         # macOS ships GNU make 3.81 and BSD tar, but the build needs make >= 4.0
@@ -61,19 +88,17 @@ jobs:
           make --version | head -1
           tar --version | head -1
 
-      - name: Initialize component sources
-        run: make init-src
-
-      - name: Resolve LLVM source SHA
+      - name: Checkout and verify pinned component sources
         id: llvm-source
+        env:
+          SOURCES: ${{ needs.snapshot.outputs.sources }}
         run: |
-          LLVM_SOURCE_SHA="$(git ls-remote "${LLVM_REPO}" "refs/heads/${LLVM_REF}" | awk '{print $1}')"
-          if [ -z "${LLVM_SOURCE_SHA}" ]; then
-            echo "ERROR: failed to resolve ${LLVM_REPO} ${LLVM_REF}" >&2
-            exit 1
-          fi
-          echo "sha=${LLVM_SOURCE_SHA}" >> "$GITHUB_OUTPUT"
-          echo "Resolved LLVM ${LLVM_REF} -> ${LLVM_SOURCE_SHA}"
+          set -euo pipefail
+          export SOURCE_LOCK="$RUNNER_TEMP/sources.lock"
+          printf '%s\n' "$SOURCES" > "$SOURCE_LOCK"
+          SOURCE_MODE=pinned make init-src
+          sha=$(git -C src/llvm-project rev-parse HEAD)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - name: Restore LLVM build cache
         id: cache-llvm
@@ -94,6 +119,10 @@ jobs:
         run: |
           export PATH="$(brew --prefix)/opt/ccache/libexec:$PATH"
           make WITH_TARGET=linx64v5-linux-musl
+
+      - name: Check TileOP ABI compatibility
+        id: abi
+        run: python3 scripts/check-abi-runtime.py output/linx_blockisa_llvm_musl/bin/clang
 
       - name: Save LLVM cache
         if: steps.cache-llvm.outputs.cache-hit != 'true' && github.event_name != 'push'
@@ -133,13 +162,16 @@ jobs:
 
   release:
     name: Upload release assets (macOS)
-    needs: build
+    needs: [snapshot, build]
+    concurrency:
+      group: toolchain-release-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     # Run on tag pushes even though macOS build is allowed to fail
     # (continue-on-error). Whether to actually upload is decided inside by
     # checking for a real artifact, so a failed macOS build never creates an
     # empty release.
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') }}
+    if: ${{ !cancelled() && needs.snapshot.result == 'success' && startsWith(github.ref, 'refs/tags/') && !github.event.deleted }}
     permissions:
       contents: write
 
@@ -165,21 +197,21 @@ jobs:
             gzip -t "$f" || { echo "Corrupt artifact: $f"; exit 1; }
           done
 
-      - name: Create release and upload assets (gh CLI)
+      - name: Publish host packages to the build release
         if: env.skip_upload != 'true'
-        # Use --repo because this job does not check out the repository, so
-        # gh cannot infer it from the working directory.
         env:
           GH_TOKEN: ${{ github.token }}
+          BUILD_TAG: ${{ github.ref_name }}
+          BUILD_SHA: ${{ needs.snapshot.outputs.build_sha }}
+          SOURCES: ${{ needs.snapshot.outputs.sources }}
+          ABI_CONTRACT: ${{ needs.build.outputs.abi_contract }}
         run: |
           set -euo pipefail
-          REPO="${{ github.repository }}"
-          if ! gh release view "${{ github.ref_name }}" --repo "$REPO" >/dev/null 2>&1; then
-            gh release create "${{ github.ref_name }}" --repo "$REPO" \
-              --title "${{ github.ref_name }}" \
-              --notes "Linx LLVM + musl toolchain for linx64v5-linux-musl. macOS assets for tag ${{ github.ref_name }} (experimental)." \
-              --verify-tag
+          abi=$(printf '%s' "$ABI_CONTRACT" | awk 'NF{print; exit}')
+          notes=$(printf 'Build inputs:\n```text\nlinx-toolchain-build %s\n%s\nTileOP ABI: %s\n```' "$BUILD_SHA" "${SOURCES%$'\n'}" "$abi")
+          if existing=$(gh release view "$BUILD_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body); then
+            [[ $existing == "$notes" ]] || { echo 'Existing release notes differ' >&2; exit 1; }
+          else
+            gh release create "$BUILD_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$BUILD_TAG" --notes "$notes"
           fi
-          gh release upload "${{ github.ref_name }}" --repo "$REPO" \
-            release-artifacts/linx_blockisa_llvm_musl-*-macos.tar.gz \
-            --clobber
+          gh release upload "$BUILD_TAG" --repo "$GITHUB_REPOSITORY" release-artifacts/*-macos.tar.gz

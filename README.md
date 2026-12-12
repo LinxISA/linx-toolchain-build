@@ -53,27 +53,24 @@ Only `WITH_TARGET=linx64v5-linux-musl` is supported by the top-level Makefile.
 
 ## Releases
 
-Pushing a tag `v*` triggers the GitHub Actions workflows in `.github/workflows/`:
+Run **Cut Release** in Actions on the target build branch (e.g. `main`) with a
+new `v*` `build_tag`:
 
-- `build-toolchain-linux.yml` — builds for `x86_64` and `aarch64` Linux hosts
-- `build-toolchain-mac.yml` — builds for macOS (Apple Silicon, experimental)
+- `llvm_tag`, `tileop_tag` (optional): leave empty to use the default branch head
+  declared in `scripts/init-src.sh`, or specify an existing tag in that component repo.
+- `musl`, `jemalloc`, `linux`: always resolve to their default branch head.
 
-Each host produces a host-qualified package and attaches it to the GitHub Release
-for the pushed tag:
+The workflow previews all resolved commits in the job summary and pushes an immutable
+annotated tag on `HEAD` (existing tags are rejected). The pushed `v*` tag triggers:
+
+- `build-toolchain-linux.yml` — `x86_64` and `aarch64` Linux packages
+- `build-toolchain-mac.yml` — macOS arm64 package (experimental)
+
+Each workflow verifies the tag manifest, builds the pinned commits, and attaches its
+package to the GitHub Release along with the build inputs and TileOP ABI contract:
 
 ```text
 linx_blockisa_llvm_musl-x86_64-linux.tar.gz
 linx_blockisa_llvm_musl-aarch64-linux.tar.gz
 linx_blockisa_llvm_musl-arm64-macos.tar.gz   (experimental)
-```
-
-The LLVM build tree is cached by the LLVM source SHA (see `LLVM_REF`), so a
-re-run with unchanged LLVM skips the most expensive step. Tag and release runs
-consume the cache; the default branch and nightly runs warm it.
-
-To cut a release:
-
-```sh
-git tag v2026.06.25
-git push origin v2026.06.25
 ```

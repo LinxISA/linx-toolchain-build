@@ -1,0 +1,44 @@
+name: Cut Release
+on:
+  workflow_dispatch:
+    inputs:
+      build_tag:
+        description: 'New build tag (v*)'
+        required: true
+        type: string
+      llvm_tag:
+        description: 'llvm-project tag (leave empty for branch default)'
+        required: false
+        type: string
+        default: ''
+      tileop_tag:
+        description: 'Linx-TileOP-API tag (leave empty for branch default)'
+        required: false
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    env:
+      BUILD_TAG: ${{ inputs.build_tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify inputs and prepare release manifest
+        env:
+          LLVM_TAG: ${{ inputs.llvm_tag }}
+          TILEOP_TAG: ${{ inputs.tileop_tag }}
+        run: python3 scripts/release-inputs.py prepare
+      - name: Push new build tag
+        env:
+          # Fine-grained PAT with Contents: write on this repo so tag push triggers release workflows.
+          GH_TOKEN: ${{ secrets.BUILD_TAG_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${GH_TOKEN:?BUILD_TAG_TOKEN is required}"
+          ref=refs/tags/$BUILD_TAG
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' -c push.followTags=false push --force-with-lease="$ref:" origin "$ref:$ref"
