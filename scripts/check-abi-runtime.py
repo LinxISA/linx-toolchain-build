@@ -5,7 +5,7 @@ import re
 import subprocess
 from pathlib import Path
 
-PROBE = '#include "common/pto_tileop_abi.hpp"\nint main() { return 0; }\n'
+PROBE = '#include "jcore/abi_version.h"\nint main() { return 0; }\n'
 
 
 def extract(pattern, text):
@@ -24,7 +24,7 @@ def main():
 
     resdir = subprocess.check_output([str(args.clang), '-print-resource-dir'], text=True).strip()
     tileop_inc = Path(resdir) / 'include' / 'tileop-api'
-    abi_hdr = tileop_inc / 'common' / 'pto_tileop_abi.hpp'
+    abi_hdr = tileop_inc / 'jcore' / 'abi_version.h'
     if not abi_hdr.is_file():
         raise SystemExit(f'Missing TileOP ABI header: {abi_hdr}')
 
