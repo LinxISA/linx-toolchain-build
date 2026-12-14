@@ -30,6 +30,10 @@ jobs:
           persist-credentials: false
       - name: Verify inputs and prepare release manifest
         env:
+          GH_TOKEN: ${{ secrets.TILEOP_READ_TOKEN }}
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: credential.https://github.com/LinxISA/Linx-TileOP-API.git.helper
+          GIT_CONFIG_VALUE_0: '!gh auth git-credential'
           LLVM_TAG: ${{ inputs.llvm_tag }}
           TILEOP_TAG: ${{ inputs.tileop_tag }}
         run: python3 scripts/release-inputs.py prepare

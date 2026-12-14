@@ -38,6 +38,10 @@ jobs:
       - name: Resolve and verify build inputs
         id: lock
         env:
+          GH_TOKEN: ${{ secrets.TILEOP_READ_TOKEN }}
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: credential.https://github.com/LinxISA/Linx-TileOP-API.git.helper
+          GIT_CONFIG_VALUE_0: '!gh auth git-credential'
           BUILD_TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
@@ -91,6 +95,10 @@ jobs:
       - name: Checkout and verify pinned component sources
         id: llvm-source
         env:
+          GH_TOKEN: ${{ secrets.TILEOP_READ_TOKEN }}
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: credential.https://github.com/LinxISA/Linx-TileOP-API.git.helper
+          GIT_CONFIG_VALUE_0: '!gh auth git-credential'
           SOURCES: ${{ needs.snapshot.outputs.sources }}
         run: |
           set -euo pipefail
