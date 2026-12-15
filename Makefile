@@ -309,6 +309,8 @@ stamps/build-libcxx-musl: $(LLVM_LINX_DIR) stamps/build-llvm-musl$(LLVM_DEBUG_IN
 	touch $(INSTALL_DIR)/sysroot/usr/lib/libatomic.a
 	cd $(BUILD_DIR)/$(notdir $@) && \
 		cmake -G "$(LLVM_GENERATOR)" $(LLVM_LINX_DIR)/libcxx \
+			-DCMAKE_SYSTEM_NAME=Linux \
+			-DCMAKE_SYSTEM_PROCESSOR=$(RT_ARCH) \
 			-DCMAKE_INSTALL_PREFIX=$(INSTALL_DIR)/sysroot/usr \
 			-DCMAKE_BUILD_TYPE=Release \
 			-DCMAKE_C_COMPILER=$(INSTALL_DIR)/bin/clang \
@@ -343,6 +345,8 @@ stamps/build-libcxxabi-musl: $(LLVM_LINX_DIR) stamps/build-llvm-musl$(LLVM_DEBUG
 	mkdir -p $(BUILD_DIR)/$(notdir $@)
 	cd $(BUILD_DIR)/$(notdir $@) && \
 		cmake -G "$(LLVM_GENERATOR)" $(LLVM_LINX_DIR)/libcxxabi \
+			-DCMAKE_SYSTEM_NAME=Linux \
+			-DCMAKE_SYSTEM_PROCESSOR=$(RT_ARCH) \
 			-DCMAKE_INSTALL_PREFIX=$(INSTALL_DIR)/sysroot/usr \
 			-DCMAKE_BUILD_TYPE=Release \
 			-DCMAKE_C_COMPILER=$(INSTALL_DIR)/bin/clang \
@@ -373,10 +377,11 @@ stamps/build-libunwind-musl: $(LLVM_LINX_DIR) stamps/build-llvm-musl$(LLVM_DEBUG
 	mkdir -p $(BUILD_DIR)/$(notdir $@)
 	cd $(BUILD_DIR)/$(notdir $@) && \
 		cmake -G "$(LLVM_GENERATOR)" $(LLVM_LINX_DIR)/libunwind \
+			-DCMAKE_SYSTEM_NAME=Linux \
+			-DCMAKE_SYSTEM_PROCESSOR=$(RT_ARCH) \
 			-DFORCE_COMPILE_ASM=ON \
 			-DCMAKE_INSTALL_PREFIX=$(INSTALL_DIR)/sysroot/usr \
 			-DCMAKE_BUILD_TYPE=Release \
-			-DCMAKE_CROSSCOMPILING=True \
 			-DCMAKE_C_COMPILER=$(INSTALL_DIR)/bin/clang \
 			-DCMAKE_CXX_COMPILER=$(INSTALL_DIR)/bin/clang++ \
 			-DCMAKE_AR=$(BINUTILS_AR) \
