@@ -30,19 +30,35 @@ jobs:
           persist-credentials: false
       - name: Verify inputs and prepare release manifest
         env:
-          GH_TOKEN: ${{ secrets.TILEOP_READ_TOKEN }}
+          CI_SSH_KEY: ${{ secrets.CI_SSH_KEY }}
           GIT_CONFIG_COUNT: '1'
-          GIT_CONFIG_KEY_0: credential.https://github.com/LinxISA/Linx-TileOP-API.git.helper
-          GIT_CONFIG_VALUE_0: '!gh auth git-credential'
+          GIT_CONFIG_KEY_0: url.git@github.com:LinxISA/Linx-TileOP-API.git.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/LinxISA/Linx-TileOP-API.git
           LLVM_TAG: ${{ inputs.llvm_tag }}
           TILEOP_TAG: ${{ inputs.tileop_tag }}
-        run: python3 scripts/release-inputs.py prepare
-      - name: Push new build tag
-        env:
-          # Fine-grained PAT with Contents: write on this repo so tag push triggers release workflows.
-          GH_TOKEN: ${{ secrets.BUILD_TAG_TOKEN }}
         run: |
           set -euo pipefail
-          : "${GH_TOKEN:?BUILD_TAG_TOKEN is required}"
+          : "${CI_SSH_KEY:?CI_SSH_KEY is required}"
+          ssh_dir=$(mktemp -d)
+          trap 'rm -f "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir "$ssh_dir"' EXIT
+          printf '%s\n' "$CI_SSH_KEY" > "$ssh_dir/key"
+          unset CI_SSH_KEY
+          chmod 600 "$ssh_dir/key"
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$ssh_dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i '$ssh_dir/key' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile='$ssh_dir/known_hosts'"
+          python3 scripts/release-inputs.py prepare
+      - name: Push new build tag
+        env:
+          CI_SSH_KEY: ${{ secrets.CI_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          : "${CI_SSH_KEY:?CI_SSH_KEY is required}"
+          ssh_dir=$(mktemp -d)
+          trap 'rm -f "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir "$ssh_dir"' EXIT
+          printf '%s\n' "$CI_SSH_KEY" > "$ssh_dir/key"
+          unset CI_SSH_KEY
+          chmod 600 "$ssh_dir/key"
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$ssh_dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i '$ssh_dir/key' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile='$ssh_dir/known_hosts'"
           ref=refs/tags/$BUILD_TAG
-          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' -c push.followTags=false push --force-with-lease="$ref:" origin "$ref:$ref"
+          git -c push.followTags=false push --force-with-lease="$ref:" "git@github.com:${GITHUB_REPOSITORY}.git" "$ref:$ref"

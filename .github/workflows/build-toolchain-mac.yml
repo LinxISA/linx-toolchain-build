@@ -38,13 +38,21 @@ jobs:
       - name: Resolve and verify build inputs
         id: lock
         env:
-          GH_TOKEN: ${{ secrets.TILEOP_READ_TOKEN }}
+          CI_SSH_KEY: ${{ secrets.CI_SSH_KEY }}
           GIT_CONFIG_COUNT: '1'
-          GIT_CONFIG_KEY_0: credential.https://github.com/LinxISA/Linx-TileOP-API.git.helper
-          GIT_CONFIG_VALUE_0: '!gh auth git-credential'
+          GIT_CONFIG_KEY_0: url.git@github.com:LinxISA/Linx-TileOP-API.git.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/LinxISA/Linx-TileOP-API.git
           BUILD_TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
+          : "${CI_SSH_KEY:?CI_SSH_KEY is required}"
+          ssh_dir=$(mktemp -d)
+          trap 'rm -f "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir "$ssh_dir"' EXIT
+          printf '%s\n' "$CI_SSH_KEY" > "$ssh_dir/key"
+          unset CI_SSH_KEY
+          chmod 600 "$ssh_dir/key"
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$ssh_dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i '$ssh_dir/key' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile='$ssh_dir/known_hosts'"
           if [[ $GITHUB_REF == refs/tags/* ]]; then
             sources=$(python3 scripts/release-inputs.py verify)
           else
@@ -95,13 +103,21 @@ jobs:
       - name: Checkout and verify pinned component sources
         id: llvm-source
         env:
-          GH_TOKEN: ${{ secrets.TILEOP_READ_TOKEN }}
+          CI_SSH_KEY: ${{ secrets.CI_SSH_KEY }}
           GIT_CONFIG_COUNT: '1'
-          GIT_CONFIG_KEY_0: credential.https://github.com/LinxISA/Linx-TileOP-API.git.helper
-          GIT_CONFIG_VALUE_0: '!gh auth git-credential'
+          GIT_CONFIG_KEY_0: url.git@github.com:LinxISA/Linx-TileOP-API.git.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/LinxISA/Linx-TileOP-API.git
           SOURCES: ${{ needs.snapshot.outputs.sources }}
         run: |
           set -euo pipefail
+          : "${CI_SSH_KEY:?CI_SSH_KEY is required}"
+          ssh_dir=$(mktemp -d)
+          trap 'rm -f "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir "$ssh_dir"' EXIT
+          printf '%s\n' "$CI_SSH_KEY" > "$ssh_dir/key"
+          unset CI_SSH_KEY
+          chmod 600 "$ssh_dir/key"
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$ssh_dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i '$ssh_dir/key' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile='$ssh_dir/known_hosts'"
           export SOURCE_LOCK="$RUNNER_TEMP/sources.lock"
           printf '%s\n' "$SOURCES" > "$SOURCE_LOCK"
           SOURCE_MODE=pinned make init-src
