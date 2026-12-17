@@ -10,7 +10,7 @@ commits on the same track.
 | Repository | Main build track | 0.59 build track |
 | --- | --- | --- |
 | [linx-toolchain-build](https://github.com/LinxISA/linx-toolchain-build) | `main` | `0.59` |
-| [llvm-project](https://github.com/LinxISA/llvm-project) | `dev-llvm15_56` | `0.59` |
+| llvm-project | [dev-llvm15](https://github.com/LinxISA/llvm-project-linx/tree/dev-llvm15) | [0.59](https://github.com/LinxISA/llvm-project/tree/0.59) |
 | [linx-musl](https://github.com/LinxISA/linx-musl) | `linx` | `0.59` |
 | [Linx-TileOP-API](https://github.com/LinxISA/Linx-TileOP-API) | `linx` | `0.59` |
 | [jemalloc](https://github.com/LinxISA/jemalloc) | `linx` | `linx` |
@@ -18,6 +18,10 @@ commits on the same track.
 
 The initializer and both GitHub Actions workflows in each build branch select
 that branch's component set. jemalloc and Linux are shared by both tracks.
+
+As of 2026-12-17, the main build track uses `LinxISA/llvm-project-linx` on
+`dev-llvm15`. The 0.59 track still uses `LinxISA/llvm-project` on `0.59`.
+The snapshot below records the original split, when main used `dev-llvm15_56`.
 
 ## Source snapshot
 

@@ -11,7 +11,7 @@ matched component sets, source commit records, and switching instructions.
 
 | Directory | Repository | Branch |
 | --- | --- | --- |
-| `src/llvm-project` | `https://github.com/LinxISA/llvm-project.git` | `dev-llvm15_56` |
+| `src/llvm-project` | `https://github.com/LinxISA/llvm-project-linx.git` | `dev-llvm15` |
 | `src/musl` | `https://github.com/LinxISA/linx-musl.git` | `linx` |
 | `src/jemalloc` | `https://github.com/LinxISA/jemalloc.git` | `linx` |
 | `src/linux-linxisa` | `https://github.com/LinxISA/linux.git` | `main` |

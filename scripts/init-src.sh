@@ -39,7 +39,7 @@ sync_repo() {
   if [[ -d "${dir}/.git" ]]; then
     echo "Updating ${name} (${branch})"
     git -C "${dir}" remote set-url origin "${url}"
-    git -C "${dir}" fetch --prune origin "${branch}"
+    git -C "${dir}" fetch --prune origin "+refs/heads/${branch}:refs/remotes/origin/${branch}"
     git -C "${dir}" checkout -B "${branch}" "origin/${branch}"
   else
     if [[ -e "${dir}" ]]; then
@@ -52,7 +52,7 @@ sync_repo() {
 }
 
 # Parsed by scripts/release-inputs.py; keep one sync_repo call per component.
-sync_repo "llvm-project" "https://github.com/LinxISA/llvm-project.git" "dev-llvm15_56"
+sync_repo "llvm-project" "https://github.com/LinxISA/llvm-project-linx.git" "dev-llvm15"
 sync_repo "musl" "https://github.com/LinxISA/linx-musl.git" "linx"
 sync_repo "jemalloc" "https://github.com/LinxISA/jemalloc.git" "linx"
 sync_repo "linux-linxisa" "https://github.com/LinxISA/linux.git" "main"
