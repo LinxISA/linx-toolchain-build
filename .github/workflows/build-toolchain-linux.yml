@@ -34,7 +34,9 @@ jobs:
         id: lock
         env:
           CI_SSH_KEY: ${{ secrets.CI_SSH_KEY }}
-          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_COUNT: '2'
+          GIT_CONFIG_KEY_1: url.git@github.com:LinxISA/llvm-project-linx.git.insteadOf
+          GIT_CONFIG_VALUE_1: https://github.com/LinxISA/llvm-project-linx.git
           GIT_CONFIG_KEY_0: url.git@github.com:LinxISA/Linx-TileOP-API.git.insteadOf
           GIT_CONFIG_VALUE_0: https://github.com/LinxISA/Linx-TileOP-API.git
           BUILD_TAG: ${{ github.ref_name }}
@@ -86,7 +88,9 @@ jobs:
         id: llvm-source
         env:
           CI_SSH_KEY: ${{ secrets.CI_SSH_KEY }}
-          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_COUNT: '2'
+          GIT_CONFIG_KEY_1: url.git@github.com:LinxISA/llvm-project-linx.git.insteadOf
+          GIT_CONFIG_VALUE_1: https://github.com/LinxISA/llvm-project-linx.git
           GIT_CONFIG_KEY_0: url.git@github.com:LinxISA/Linx-TileOP-API.git.insteadOf
           GIT_CONFIG_VALUE_0: https://github.com/LinxISA/Linx-TileOP-API.git
           SOURCES: ${{ needs.snapshot.outputs.sources }}
