@@ -7,17 +7,20 @@ commits on the same track.
 
 ## Component branches
 
-| Repository | Main build track | 0.59 build track |
-| --- | --- | --- |
-| [linx-toolchain-build](https://github.com/LinxISA/linx-toolchain-build) | `main` | `0.59` |
-| llvm-project | [dev-llvm15](https://github.com/LinxISA/llvm-project-linx/tree/dev-llvm15) | [0.59](https://github.com/LinxISA/llvm-project/tree/0.59) |
-| [linx-musl](https://github.com/LinxISA/linx-musl) | `linx` | `0.59` |
-| [Linx-TileOP-API](https://github.com/LinxISA/Linx-TileOP-API) | `linx` | `0.59` |
-| [jemalloc](https://github.com/LinxISA/jemalloc) | `linx` | `linx` |
-| [linux](https://github.com/LinxISA/linux) | `main` | `main` |
+| Repository | Main build track | 0.60.0 build track | 0.59 build track |
+| --- | --- | --- | --- |
+| [linx-toolchain-build](https://github.com/LinxISA/linx-toolchain-build) | `main` | `0.60.0` | `0.59` |
+| llvm-project | [dev-llvm15](https://github.com/LinxISA/llvm-project-linx/tree/dev-llvm15) | [dev-llvm15-0.60](https://github.com/LinxISA/llvm-project-linx/tree/dev-llvm15-0.60) | [0.59](https://github.com/LinxISA/llvm-project/tree/0.59) |
+| [linx-musl](https://github.com/LinxISA/linx-musl) | `linx` | `linx` | `0.59` |
+| [Linx-TileOP-API](https://github.com/LinxISA/Linx-TileOP-API) | `linx` | [linx-0.60](https://github.com/LinxISA/Linx-TileOP-API/tree/linx-0.60) | `0.59` |
+| [jemalloc](https://github.com/LinxISA/jemalloc) | `linx` | `linx` | `linx` |
+| [linux](https://github.com/LinxISA/linux) | `main` | `main` | `main` |
 
 The initializer and both GitHub Actions workflows in each build branch select
-that branch's component set. jemalloc and Linux are shared by both tracks.
+that branch's component set. jemalloc and Linux are shared by all tracks.
+
+The 0.60.0 build track was cut from `main` on 2026-12-28 and keeps its build
+options; it differs only in the LLVM and TileOP component branches.
 
 As of 2026-12-17, the main build track uses `LinxISA/llvm-project-linx` on
 `dev-llvm15`. The 0.59 track still uses `LinxISA/llvm-project` on `0.59`.

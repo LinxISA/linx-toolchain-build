@@ -52,11 +52,11 @@ sync_repo() {
 }
 
 # Parsed by scripts/release-inputs.py; keep one sync_repo call per component.
-sync_repo "llvm-project" "https://github.com/LinxISA/llvm-project-linx.git" "dev-llvm15"
+sync_repo "llvm-project" "https://github.com/LinxISA/llvm-project-linx.git" "dev-llvm15-0.60"
 sync_repo "musl" "https://github.com/LinxISA/linx-musl.git" "linx"
 sync_repo "jemalloc" "https://github.com/LinxISA/jemalloc.git" "linx"
 sync_repo "linux-linxisa" "https://github.com/LinxISA/linux.git" "main"
-sync_repo "Linx-TileOP-API" "https://github.com/LinxISA/Linx-TileOP-API.git" "linx"
+sync_repo "Linx-TileOP-API" "https://github.com/LinxISA/Linx-TileOP-API.git" "linx-0.60"
 
 if [[ "${SOURCE_MODE}" != resolve ]]; then
   echo "Component repositories are ready under ${SRC_DIR}." >&2

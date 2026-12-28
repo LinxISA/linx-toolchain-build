@@ -11,11 +11,11 @@ matched component sets, source commit records, and switching instructions.
 
 | Directory | Repository | Branch |
 | --- | --- | --- |
-| `src/llvm-project` | `https://github.com/LinxISA/llvm-project-linx.git` | `dev-llvm15` |
+| `src/llvm-project` | `https://github.com/LinxISA/llvm-project-linx.git` | `dev-llvm15-0.60` |
 | `src/musl` | `https://github.com/LinxISA/linx-musl.git` | `linx` |
 | `src/jemalloc` | `https://github.com/LinxISA/jemalloc.git` | `linx` |
 | `src/linux-linxisa` | `https://github.com/LinxISA/linux.git` | `main` |
-| `src/Linx-TileOP-API` | `https://github.com/LinxISA/Linx-TileOP-API.git` | `linx` |
+| `src/Linx-TileOP-API` | `https://github.com/LinxISA/Linx-TileOP-API.git` | `linx-0.60` |
 
 ## Quick Start
 
