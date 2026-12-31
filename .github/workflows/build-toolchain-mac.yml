@@ -236,7 +236,8 @@ jobs:
         run: |
           set -euo pipefail
           abi=$(printf '%s' "$ABI_CONTRACT" | awk 'NF{print; exit}')
-          notes=$(printf 'Build inputs:\n```text\nlinx-toolchain-build %s\n%s\nTileOP ABI: %s\n```' "$BUILD_SHA" "${SOURCES%$'\n'}" "$abi")
+          sources=$(printf '%s\n' "$SOURCES" | awk '$1 == "llvm-project" || $1 == "Linx-TileOP-API"')
+          notes=$(printf 'Build inputs:\n```text\nlinx-toolchain-build %s\n%s\nTileOP ABI: %s\n```' "$BUILD_SHA" "$sources" "$abi")
           if existing=$(gh release view "$BUILD_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body); then
             [[ $existing == "$notes" ]] || { echo 'Existing release notes differ' >&2; exit 1; }
           else
